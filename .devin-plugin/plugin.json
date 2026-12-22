@@ -1,0 +1,6 @@
+{
+  "name": "devin-session-title",
+  "version": "0.1.0",
+  "description": "Format Devin CLI and Agent View session titles as '<repo>: <title>' using the SessionTitle lifecycle hook (CognitionAI/devin-cli#86, #87).",
+  "hooks": "./hooks/hooks.json"
+}
