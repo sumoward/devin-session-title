@@ -78,7 +78,7 @@ def test_strips_repeated_devin_prefixes(git_repo):
 
 
 @pytest.mark.parametrize(("separator", "include_branch"), [
-    (" — ", False), (": ", True), (" — ", True), (" ", True), ("", True),
+    (" — ", False), (": ", True), (" — ", True), (" ", True),
 ])
 def test_formatted_title_can_be_run_through_hook_again(git_repo, separator, include_branch):
     options = {"separator": separator, "include_branch": include_branch}
@@ -86,6 +86,14 @@ def test_formatted_title_can_be_run_through_hook_again(git_repo, separator, incl
     formatted = format_title.format_session_title("Fix", git_repo, **options)
     assert formatted == f"{prefix}{separator}Fix"
     assert format_title.format_session_title(formatted, git_repo, **options) == formatted
+
+
+def test_empty_separator_does_not_confuse_a_title_with_a_prefix(tmp_path):
+    repo = tmp_path / "app"
+    repo.mkdir()
+    assert format_title.format_session_title(
+        "Application startup", repo, separator=""
+    ) == "appApplication startup"
 
 
 @pytest.mark.parametrize("title", ["DEMO-REPO — Fix", "DEMO-REPO: Fix", "DEMO-REPO@FEATURE — Fix"])

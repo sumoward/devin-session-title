@@ -82,7 +82,9 @@ def format_session_title(
         if branch:
             prefix = f"{repo}@{branch}"
 
-    existing_prefixes = [f"{prefix}{separator}", f"{repo}:"]
+    existing_prefixes = [f"{repo}:"]
+    if separator:
+        existing_prefixes.append(f"{prefix}{separator}")
     if separator.strip():
         existing_prefixes.append(f"{repo}{separator}")
     lowered = cleaned.casefold()
