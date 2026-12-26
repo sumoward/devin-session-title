@@ -130,15 +130,33 @@ def run_hook(payload, cwd, **overrides):
         env={**env, **overrides}, check=True, capture_output=True,
     )
     assert result.stderr == ""
-    assert result.stdout == json.dumps(json.loads(result.stdout)) + "\n"
-    return json.loads(result.stdout)
+    title = json.loads(result.stdout)["hookSpecificOutput"]["sessionTitle"]
+    assert isinstance(title, str)
+    assert result.stdout == json.dumps({
+        "hookSpecificOutput": {"hookEventName": "SessionTitle", "sessionTitle": title},
+    }) + "\n"
+    return title
+
+
+def test_cli_session_title_event(git_repo):
+    assert run_hook(
+        json.dumps({
+            "hook_event_name": "SessionTitle",
+            "session_id": "session-1",
+            "prompt_id": "prompt-1",
+            "title": "Devin: Fix",
+            "prompt": "Please fix it",
+        }),
+        git_repo,
+        DEVIN_PROJECT_DIR=str(git_repo),
+    ) == "demo-repo: Fix"
 
 
 def test_cli_explicit_cwd_wins_over_environment(git_repo, tmp_path):
     assert run_hook(
         json.dumps({"cwd": str(git_repo), "title": "devin: Fix", "sessionTitle": "Ignore"}),
         tmp_path, DEVIN_PROJECT_DIR=str(tmp_path),
-    ) == {"title": "demo-repo: Fix"}
+    ) == "demo-repo: Fix"
 
 
 @pytest.mark.parametrize("primary", ["", [], {}, 3])
@@ -146,14 +164,14 @@ def test_cli_uses_session_title_when_primary_is_unusable(git_repo, tmp_path, pri
     assert run_hook(
         json.dumps({"cwd": ["ignored"], "title": primary, "sessionTitle": "Fix"}),
         tmp_path, DEVIN_PROJECT_DIR=str(git_repo),
-    ) == {"title": "demo-repo: Fix"}
+    ) == "demo-repo: Fix"
 
 
 @pytest.mark.parametrize("payload", [
     "", " \n", "{invalid", "[]", '{"title": 42, "sessionTitle": {}, "cwd": 42}',
 ])
 def test_cli_invalid_or_missing_fields_fall_back(payload, git_repo):
-    assert run_hook(payload, git_repo) == {"title": "demo-repo"}
+    assert run_hook(payload, git_repo) == "demo-repo"
 
 
 @pytest.mark.parametrize("setting", ["1", "true", "YES", " On "])
@@ -161,7 +179,7 @@ def test_cli_branch_and_separator_overrides(git_repo, setting):
     assert run_hook(
         '{"title":"Fix", "cwd":""}', git_repo,
         DEVIN_TITLE_INCLUDE_BRANCH=setting, DEVIN_TITLE_SEPARATOR=" | ",
-    ) == {"title": "demo-repo@feature | Fix"}
+    ) == "demo-repo@feature | Fix"
 
 
 @pytest.mark.parametrize("setting", ["0", "-1"])
@@ -169,7 +187,7 @@ def test_cli_nonpositive_limit_disables_truncation(git_repo, setting):
     title = "A" * 100
     assert run_hook(
         json.dumps({"title": title}), git_repo, DEVIN_TITLE_MAX_LEN=setting,
-    ) == {"title": f"demo-repo: {title}"}
+    ) == f"demo-repo: {title}"
 
 
 @pytest.mark.parametrize(("setting", "limit"), [("invalid", 72), ("1", 1), ("16", 16)])
@@ -178,7 +196,7 @@ def test_cli_applies_length_limit(git_repo, setting, limit):
     assert run_hook(
         json.dumps({"title": "A" * 100}), git_repo, DEVIN_TITLE_MAX_LEN=setting,
         DEVIN_TITLE_INCLUDE_BRANCH="false",
-    ) == {"title": full_title[:limit - 1].rstrip() + "…"}
+    ) == full_title[:limit - 1].rstrip() + "…"
 
 
 def test_plugin_json_registers_session_title_hook():

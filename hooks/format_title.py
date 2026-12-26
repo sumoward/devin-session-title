@@ -136,7 +136,10 @@ def main() -> int:
         max_len=max_len,
         include_branch=include_branch,
     )
-    sys.stdout.write(json.dumps({"title": title}) + "\n")
+    output = {
+        "hookSpecificOutput": {"hookEventName": "SessionTitle", "sessionTitle": title},
+    }
+    sys.stdout.write(json.dumps(output) + "\n")
     return 0
 
 
